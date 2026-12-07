@@ -1,26 +1,36 @@
 Package: asuse
-Title: Annual Survey of Unincorporated Sector Enterprises (ASUSE)
-Version: 0.0.0.9000
-Authors@R:
+Title: Import and Validate Annual Survey of Unincorporated Sector Enterprises Microdata
+Version: 0.1.0
+Authors@R: 
     person("Rahul", "Shukla", , "rahulshuklakrc@gmail.com", role = c("aut", "cre"))
-Description: Microdata from the Annual Survey of Unincorporated Sector Enterprises (ASUSE) conducted by the National
-    Sample Survey Office (NSSO), Ministry of Statistics and Programme Implementation, Government of India. Tidied
-    and organized using DuckDB for efficient querying.
+Description: 
+    Builds a local 'DuckDB' database from Annual Survey of Unincorporated Sector Enterprises (ASUSE) unit-level files that users
+    download themselves from the Ministry of Statistics and Programme Implementation (MoSPI)
+    microdata portal <https://microdata.gov.in>. Imports 'SPSS', 'Stata' and CSV files with
+    their variable and value labels and DDI metadata, and validates record counts, identifiers,
+    survey weights, missing values and consistency across survey years. No microdata are
+    included or downloaded. Synthetic example files allow the workflow to be tested.
 License: CC0
-URL: https://github.com/rahulsh97/asuse
-BugReports: https://github.com/rahulsh97/asuse/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
-Depends:
-    R (>= 3.5)
-Imports:
+Depends: 
+    R (>= 4.0.0)
+Imports: 
     crayon,
     DBI,
     duckdb,
+    haven,
     httr,
-    rstudioapi
-Suggests:
+    janitor,
+    rstudioapi,
+    stats,
+    tools,
+    utils,
+    xml2
+Suggests: 
     sf,
     testthat (>= 3.0.0)
+URL: https://github.com/rahulsh97/asuse
+BugReports: https://github.com/rahulsh97/asuse/issues
 Config/testthat/edition: 3

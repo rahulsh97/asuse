@@ -32,10 +32,29 @@ The package currently covers the ASUSE survey years listed in `available_dataset
 
 ## What the package does and does not download or redistribute
 
-- The package itself ships **no ASUSE microdata**. It ships only R code, the list of available survey years, and a small amount of public reference material (Indian state boundaries in `region-codes/`) used to work with the data once you have it.
-- `asuse_download()` fetches a maintainer-prepared, tidied DuckDB database from this repository's [GitHub Releases](https://github.com/rahulsh97/asuse/releases) and stores it on your own machine, under your R user data directory by default, or under the `ASUSE_PATH` environment variable if you set one. Nothing you do with the package uploads data anywhere.
-- The underlying ASUSE microdata is published by the Ministry of Statistics and Programme Implementation (MoSPI) through the [microdata.gov.in](https://microdata.gov.in/NADA/index.php/catalog/238/get-microdata) portal. Review MoSPI's own terms of use before publishing or redistributing derived work, particularly if you extend this package with additional survey years.
-- No function in this package requires a login, API key, or other credential.
+- The package ships **no ASUSE microdata**. It ships R code, the list of supported survey years, the official download links, synthetic example files and a small amount of public reference material.
+- You download the official files yourself from the MoSPI microdata portal and the package builds a DuckDB database on your own computer. Nothing is uploaded anywhere.
+- MoSPI's microdata [terms of use](https://microdata.gov.in/NADA/index.php/terms-of-use) say the data "shall not be redistributed or sold" without the Microdata Library's prior written agreement. No open licence covers the microdata, and the terms make no exception for processed or derived unit-level files (checked 7 December 2026). For that reason no database is published on GitHub, and you should not commit or share your local database.
+- `asuse_download()` is kept for a future maintainer release made with written permission from MoSPI. No such release exists, so the function stops with a message pointing to the local workflow.
+- No function requires a login, API key or other credential. The MoSPI portal itself needs a free account.
+
+## Get the official files
+
+Register at <https://microdata.gov.in>, open the "Get microdata" page for each year, accept the terms and download the full data. Supported years are 2021-22 to 2023-24:
+
+| Year | Catalogue | Download |
+|---|---|---|
+| 2021-22 | [221](https://microdata.gov.in/NADA/index.php/catalog/221) | [Get microdata](https://microdata.gov.in/NADA/index.php/catalog/221/get-microdata) |
+| 2022-23 | [222](https://microdata.gov.in/NADA/index.php/catalog/222) | [Get microdata](https://microdata.gov.in/NADA/index.php/catalog/222/get-microdata) |
+| 2023-24 | [238](https://microdata.gov.in/NADA/index.php/catalog/238) | [Get microdata](https://microdata.gov.in/NADA/index.php/catalog/238/get-microdata) |
+
+The package reads SPSS (`.sav`), Stata (`.dta`) and CSV files, plus any DDI metadata (`.xml`) in the same folder. If a year is supplied only as a `.Nesstar` file, open it in Nesstar Explorer (included in the MoSPI download), export the datasets to SPSS with "Export Datasets" and the metadata with "Export DDI". Put each year in its own folder, or keep the `.zip` file, with the year in the name:
+
+```
+raw/
+  202122/        or  raw/2021-22.zip
+  202324/
+```
 
 ## Installation
 
@@ -46,38 +65,57 @@ pak::pak("rahulsh97/asuse")
 
 ## Quick start
 
-```{r quickstart, eval = FALSE}
+```r
 library(asuse)
 
-# survey years currently available
-available_datasets
+asuse_sources()                 # official catalogue and download links
+asuse_build("path/to/raw")      # import every year found, then validate
+res <- asuse_validate()         # observations, identifiers, weights, missing values, consistency
+res[res$status != "pass", ]
 
-# download the tidied database (one-time; the file is large, so this is
-# not run automatically when this README is built)
-asuse_download()
+con <- asuse_connect()          # read-only DBI connection
+DBI::dbListTables(con)
+DBI::dbGetQuery(con, "SELECT * FROM _files")       # tables, record counts, DDI counts
+DBI::dbGetQuery(con, "SELECT * FROM _variables")   # variable labels
+DBI::dbDisconnect(con, shutdown = TRUE)
+```
 
-# path to your local copy of the database
-asuse_file_path()
+The database is stored under your R user data directory, or under the `asuse_PATH` environment variable if you set one. `asuse_validate()` also takes `ids`, a named list of identifier columns per table, to check that records are unique. Identifier names differ between rounds, so take them from the round's DDI metadata or data layout file.
+
+## Try it without microdata
+
+Synthetic files with the same structure as an official download (an SPSS file, a CSV file and DDI metadata) are generated at random. They are not derived from any real respondent.
+
+```r
+library(asuse)
+db <- asuse_example_db()                       # two synthetic years in a temporary folder
+asuse_validate(db, ids = asuse_example_ids())
+asuse_delete_dir(db)
 ```
 
 ## Principal functions
 
 | Function | What it does |
 |---|---|
-| `available_datasets` | Character vector of the ASUSE survey years currently included in the database (see "What data this supports"). |
-| `asuse_download(ver = NULL)` | Downloads the tidied DuckDB database from this repository's GitHub Releases and stores it locally. Skips the download if a matching local copy already exists for your installed DuckDB version. |
-| `asuse_file_path(dir = ...)` | Returns the local file path to the DuckDB database, without connecting to it. |
-| `asuse_delete(ask = TRUE)` | Deletes the local database directory. Prompts for confirmation unless `ask = FALSE`. |
+| `asuse_sources()` | Official catalogue and download links for every supported year. |
+| `asuse_build(raw_dir)` | Imports every year found in `raw_dir` and validates the result. Lists missing years with their download link. |
+| `asuse_import(path, year)` | Imports one year from a folder or `.zip` file. Keeps variable and value labels and DDI record counts. |
+| `asuse_validate()` | Checks observations against DDI counts, duplicate records and identifiers, survey weights, empty columns and column changes across years. |
+| `asuse_connect()` | Opens a read-only connection to the local database. |
+| `asuse_read_ddi(file)` | Reads a DDI metadata file into a tidy nested list. |
+| `asuse_example_files()`, `asuse_example_db()` | Synthetic demonstration data. |
+| `asuse_file_path()`, `asuse_delete()` | Path to, and removal of, the local database. |
+| `available_datasets` | Supported survey years. |
 
 ## Example: querying the database
 
-Once `asuse_download()` has run, the database is a normal DuckDB file you can query with `DBI` or `dplyr`. This example checks the proportion of rural and urban enterprises in the survey (see the [NADA data dictionary](https://microdata.gov.in/NADA/index.php/catalog/238/data-dictionary/F17?file_name=LEVEL%20-%2001(Block%201%20&%20item%201503,%201508%20of%20Block%2015)) for variable codes):
+Once the database is built, it is a normal DuckDB file you can query with `DBI` or `dplyr`. This example checks the proportion of rural and urban enterprises in the survey (see the [NADA data dictionary](https://microdata.gov.in/NADA/index.php/catalog/238/data-dictionary/F17?file_name=LEVEL%20-%2001(Block%201%20&%20item%201503,%201508%20of%20Block%2015)) for variable codes):
 
 ```{r rural_urban_example, eval = FALSE}
 library(dplyr)
 library(duckdb)
 
-con <- dbConnect(duckdb(), asuse_file_path())
+con <- asuse_connect()
 
 dbListTables(con)
 
@@ -128,19 +166,14 @@ Map geometry: SimpleMaps, used under CC BY 4.0; package-specific data and visual
 knitr::include_graphics("man/figures/README-data_coverage-1.png")
 ```
 
-This chart shows which ASUSE survey years (2021-22 through 2023-24) are currently included in the tidied database, taken directly from the package's own `available_datasets`. It is a coverage inventory, not a computed enterprise indicator: state-level measures such as workers per establishment, enterprise productivity, or the female-owned establishment share require the downloaded survey database via `asuse_download()`, and at the time of writing this repository has no published GitHub Release for that function to fetch. To reproduce or extend this chart once real data is available, adapt `build_data_coverage_chart.R` to compute and map a genuine state-level aggregate instead of a coverage inventory.
+This chart shows which ASUSE survey years (2021-22 through 2023-24) are currently included in the tidied database, taken directly from the package's own `available_datasets`. It is a coverage inventory, not a computed enterprise indicator: state-level measures such as workers per establishment, enterprise productivity, or the female-owned establishment share require a database built from the official files with `asuse_build()`. To reproduce or extend this chart once real data is available, adapt `build_data_coverage_chart.R` to compute and map a genuine state-level aggregate instead of a coverage inventory.
 
 ## Adding older or newer years
 
-Microdata catalogue: <https://microdata.gov.in/NADA/index.php/catalog/238/get-microdata>
-
-1. Install the Nesstar Explorer (for example, the ASUSE 2023-24 release includes it).
-2. Extract the RAR files downloaded from the microdata website to `data-raw/202324`, or whichever year you are adding.
-3. Export the `.Nesstar` file to Stata (SAV) format with "Export Datasets", and the metadata with "Export DDI", using the Nesstar Explorer.
-4. Update `00-tidy-data.r` and run it.
-5. Update the available datasets in `R/available_datasets.R`.
-6. Upload the new RDS files to the "Releases" section of the GitHub repository.
-7. Regenerate the local database with `asuse_delete()` and `asuse_download()`.
+1. Add the year and its catalogue number to `asuse_sources()` in `R/sources.R`, and the year to `R/available_datasets.R`.
+2. Download the files from the portal into `data-raw/<year>` (git-ignored) and run `00-tidy-data.r`, which calls `asuse_build("data-raw")`.
+3. Review `asuse_validate()` and add the round's identifier columns to the README if they differ.
+4. Never commit the files or the database: `.gitignore` excludes them, and CI fails if a microdata file is tracked.
 
 ## Relationship to the wider India data ecosystem
 

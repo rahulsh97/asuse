@@ -2,7 +2,7 @@
 % Please edit documentation in R/download.r
 \name{asuse_download}
 \alias{asuse_download}
-\title{Download the Annual Survey of Unincorporated Sector Enterprises database from GitHub (2021-22 to 2023-24)}
+\title{Download a maintainer-published Annual Survey of Unincorporated Sector Enterprises database from GitHub (2021-22 to 2023-24)}
 \usage{
 asuse_download(ver = NULL)
 }
@@ -11,7 +11,8 @@ asuse_download(ver = NULL)
 versions at \url{https://github.com/rahulsh97/asuse/releases}.}
 }
 \description{
-This function downloads the database from GitHub and creates a local database (DuckDB) with the data. These
+Only works if the maintainer has published a database release with redistribution rights.
+Otherwise build the database yourself with \code{\link[=asuse_build]{asuse_build()}}. This function downloads the database from GitHub and creates a local database (DuckDB) with the data. These
 datasets cannot be included in the package due to their size and CRAN file size limits.
 }
 \examples{
