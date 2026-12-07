@@ -4,9 +4,9 @@
 \name{asuse-package}
 \alias{asuse}
 \alias{asuse-package}
-\title{asuse: Annual Survey of Unincorporated Sector Enterprises (ASUSE)}
+\title{asuse: Import and Validate Annual Survey of Unincorporated Sector Enterprises Microdata}
 \description{
-Microdata from the Annual Survey of Unincorporated Sector Enterprises (ASUSE) conducted by the National Sample Survey Office (NSSO), Ministry of Statistics and Programme Implementation, Government of India. Tidied and organized using DuckDB for efficient querying.
+Builds a local 'DuckDB' database from Annual Survey of Unincorporated Sector Enterprises (ASUSE) unit-level files that users download themselves from the Ministry of Statistics and Programme Implementation (MoSPI) microdata portal \url{https://microdata.gov.in}. Imports 'SPSS', 'Stata' and CSV files with their variable and value labels and DDI metadata, and validates record counts, identifiers, survey weights, missing values and consistency across survey years. No microdata are included or downloaded. Synthetic example files allow the workflow to be tested.
 }
 \seealso{
 Useful links:

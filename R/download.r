@@ -1,6 +1,7 @@
-#' Download the Annual Survey of Unincorporated Sector Enterprises database from GitHub (2021-22 to 2023-24)
+#' Download a maintainer-published Annual Survey of Unincorporated Sector Enterprises database from GitHub (2021-22 to 2023-24)
 #'
-#' This function downloads the database from GitHub and creates a local database (DuckDB) with the data. These
+#' Only works if the maintainer has published a database release with redistribution rights.
+#' Otherwise build the database yourself with [asuse_build()]. This function downloads the database from GitHub and creates a local database (DuckDB) with the data. These
 #' datasets cannot be included in the package due to their size and CRAN file size limits.
 #'
 #' @param ver Which version to download. By default it is the latest version available on GitHub. You can see all
@@ -82,6 +83,10 @@ get_gh_release_file <- function(repo, tag_name = NULL, dir = tempdir(),
   httr::stop_for_status(releases, "looking for releases")
   
   releases <- httr::content(releases)
+  if (!length(releases)) {
+    stop("No database release has been published for rahulsh97/asuse. Build the database locally from ",
+         "official MoSPI files with asuse_build(); see asuse_sources() for the download links.", call. = FALSE)
+  }
   
   if (is.null(tag_name)) {
     release_obj <- releases[1]
